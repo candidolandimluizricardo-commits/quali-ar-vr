@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qualidade do Ar em Volta Redonda</title>
+<meta name="description" content="Painel com os dados diários das estações de monitoramento do ar do INEA em Volta Redonda (RJ), comparados aos padrões da Resolução CONAMA 506/2024. Atualizado automaticamente todos os dias.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+html { background: #2f1b57; }
+body { margin: 0; padding: clamp(0px, 1.5vw, 16px); background: #2f1b57; }
+.aq-rodape { color: #fff; opacity: .8; text-align: center; font-size: 12px; margin: 0; }
+.aq-rodape a { color: #fff; }
+.aq-erro { background: #fff3f3; color: #8a1c1c; border-radius: 12px; padding: 12px 16px; text-align: center; }
+</style>
+<script>
+// Small stand-in for the dashboard runtime: loads the data files, runs calcs and redraws.
+{
+  const dados = {}, draws = {}, calcs = {}, cbs = [];
+  window.dash = {
+    data: (k) => dados[k] || { status: 'loading' },
+    draw: (n, fn) => {
+      if (fn) draws[n] = fn;
+      const f = draws[n];
+      if (f) document.querySelectorAll('[data-draw="' + n + '"]').forEach((e) => { try { f(e); } catch (err) { console.error('draw', n, err); } });
+    },
+    calc: (n, o) => { calcs[n] = o; },
+    onData: (f) => cbs.push(f)
+  };
+  const dataBr = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
+  const v = '?v=' + Math.floor(Date.now() / 3600e3);
+  document.addEventListener('DOMContentLoaded', () => {
+    Promise.all([d3.csv('dados/auto.csv' + v), d3.csv('dados/semi.csv' + v), d3.json('dados/ref.json' + v), d3.json('dados/atualizado.json' + v)])
+      .then(([a, s, r, info]) => {
+        dados.auto = { status: 'ok', data: a }; dados.semi = { status: 'ok', data: s }; dados.ref = { status: 'ok', data: r };
+        window.AQ_FIM = info.ultima_data;
+        const anos = Array.from(new Set(a.map((x) => x.data.slice(0, 4)))).sort();
+        window.AQ_ANOS = anos;
+        window.AQ_ANO = anos[anos.length - 1];
+        const P = ['#a99bd6', '#6a54b8', '#118DFF'];
+        window.AQ_YC = anos.length <= 3 ? P.slice(3 - anos.length) : d3.quantize(d3.interpolateRgb('#d6cdee', '#118DFF'), anos.length);
+        document.querySelectorAll('.pbi-anos').forEach((g) => g.replaceChildren(...anos.map((y) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.setAttribute('data-ano', y); b.textContent = y;
+          b.setAttribute('aria-pressed', y === window.AQ_ANO ? 'true' : 'false');
+          return b;
+        })));
+        document.querySelectorAll('.aq-fim').forEach((e) => { e.textContent = dataBr(info.ultima_data); });
+        document.querySelectorAll('.aq-atual').forEach((e) => { e.textContent = dataBr((info.atualizado_em || '').slice(0, 10)); });
+        for (const [n, o] of Object.entries(calcs)) dados[n] = { status: 'ok', data: o.fn(...o.inputs.map((i) => dados[i].data)) };
+        cbs.forEach((f) => f());
+        Object.keys(draws).forEach((n) => window.dash.draw(n));
+      })
+      .catch((err) => {
+        console.error(err);
+        ['auto', 'semi', 'ref', 'resumo'].forEach((k) => { dados[k] = { status: 'error' }; });
+        const box = document.createElement('p'); box.className = 'aq-erro';
+        box.textContent = 'Não foi possível carregar os dados agora. Tente recarregar a página em alguns minutos.';
+        const t = document.getElementById('relatorio'); if (t) t.prepend(box);
+        Object.keys(draws).forEach((n) => window.dash.draw(n));
+      });
+  });
+}
+</script>
+</head>
+<body>
+<style>
+.aq { --bg1: #4a2a85; --bg2: #2f1b57; --card: #ece7f4; --ink: #2b2340; --mut: #5a5174; --line: #cfc6df;
+  --ok: #2a8f7f; --warn: #d9891a; --bad: #d62828; --nac: #d62828; --pf: #f08c3a;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #fff; display: flex; flex-direction: column; gap: 18px;
+  background: linear-gradient(160deg, var(--bg1), var(--bg2)); padding: 20px; border-radius: 14px; }
+.aq h1 { font-weight: 700; font-size: clamp(20px, 3vw, 28px); margin: 0; text-align: center; line-height: 1.2; }
+.aq .sub { text-align: center; opacity: .85; font-size: 13px; margin: 4px 0 0; }
+.aq p { margin: 0; line-height: 1.5; }
+.pbi-card { background: var(--card); color: var(--ink); border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.28); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pbi-card h3 { margin: 0; text-align: center; font-size: 14px; font-weight: 700; color: var(--mut); }
+.pbi-card .mut { color: var(--mut); font-size: 12px; }
+.pbi-intro { max-width: 860px; margin: 0 auto; text-align: center; font-size: 14px; gap: 10px; padding: 16px 20px; }
+.pbi-pols { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+.pbi-btn { font: inherit; font-weight: 700; font-size: 18px; color: var(--mut); background: var(--card); border: 0; border-radius: 12px; padding: 8px 18px; box-shadow: 0 4px 10px rgba(0,0,0,.3); cursor: pointer; }
+.pbi-btn[aria-pressed="true"] { background: #118DFF; color: #fff; }
+.pbi-sel { font: inherit; font-size: 14px; color: var(--ink); background: var(--card); border: 0; border-radius: 12px; padding: 10px 12px; box-shadow: 0 4px 10px rgba(0,0,0,.3); }
+.pbi-h2 { font-size: clamp(18px, 2.6vw, 24px); font-weight: 700; margin: 0; text-align: center; }
+.pbi-row1 { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(220px, 1.3fr) minmax(300px, 2.4fr); gap: 14px; }
+.pbi-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pbi-kpis .span2 { grid-column: 1 / -1; }
+.pbi-row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.pbi-grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.pbi-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+@media (max-width: 900px) { .pbi-row1 { grid-template-columns: 1fr 1fr; } .pbi-row1 > .pbi-kpis { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .pbi-row1 { grid-template-columns: 1fr; } .pbi-kpis { grid-template-columns: 1fr; } }
+.pbi-f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.pbi-f b { font-size: 12px; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; }
+.pbi-anos { display: flex; gap: 4px; flex-wrap: wrap; }
+.pbi-anos button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.pbi-anos button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pbi-f select { font: inherit; font-size: 13px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 4px 6px; }
+.pbi-f label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; flex: none; }
+.sw-none { border: 1px dashed var(--mut); }
+.pbi-kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.pbi-kpi .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.pbi-kpi .n { font-size: 12px; font-weight: 700; color: var(--mut); }
+.pbi-kpi .d { font-size: 11px; color: var(--mut); }
+.chip { display: inline-block; white-space: nowrap; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
+.chip-ok { background: var(--ok); } .chip-warn { background: var(--warn); } .chip-bad { background: var(--bad); } .chip-none { background: #8a80a3; }
+.pbi-chart { position: relative; min-height: 280px; }
+.pbi-donut { position: relative; min-height: 220px; }
+.pbi-cal { position: relative; min-height: 200px; }
+.pbi-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 12px; color: var(--mut); align-items: center; }
+.pbi-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.pbi-leg .ln { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+.tip { position: absolute; pointer-events: none; background: #fff; color: var(--ink); border: 1px solid var(--line); box-shadow: 0 4px 10px rgba(0,0,0,.2); border-radius: 8px; padding: 5px 9px; font-size: 12px; white-space: nowrap; z-index: 5; }
+.aq svg text { fill: var(--mut); font-size: 11px; }
+.ax path, .ax line { stroke: #9e94b5; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--warn); }
+.big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tw { overflow-x: auto; }
+.aq table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.aq th, .aq td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.aq th:first-child, .aq td:first-child { text-align: left; }
+.aq th { color: var(--mut); font-weight: 700; }
+.aq thead th { position: sticky; top: 0; background: var(--card); }
+.aq td.pico { background: rgba(214,40,40,.12); font-weight: 700; }
+.aq td .hr { color: var(--mut); font-size: 11px; margin-left: 4px; }
+.aq tbody tr[data-click] { cursor: pointer; }
+.aq tbody tr[data-click]:hover { background: rgba(17,141,255,.08); }
+.aq details { font-size: 12px; }
+.aq details li { margin-bottom: 4px; line-height: 1.5; }
+.aq [hidden] { display: none !important; }
+.pbi-pdf { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; text-align: center; font-size: 14px; }
+.pbi-pdf .pbi-btn { background: #118DFF; color: #fff; font-size: 16px; min-height: 44px; }
+.pbi-pdf .pbi-btn:disabled { opacity: .6; cursor: progress; }
+.pbi-pdf .mut { flex-basis: 100%; }
+.pbi-pdf .mut:empty { display: none; }
+</style>
+
+<div class="aq" data-read lang="pt-BR">
+
+<header id="topo">
+  <h1>Monitoramento da Qualidade do Ar em Volta Redonda</h1>
+  <p class="sub">Dados das estações fixas do INEA de 2024 até <span class="aq-fim">…</span> · atualizado automaticamente todos os dias · padrões da Resolução CONAMA 506/2024</p>
+</header>
+
+<section id="inicio" class="pbi-card pbi-intro">
+  <p>Este painel mostra o que as estações de monitoramento do INEA (Instituto Estadual do Ambiente) mediram no ar de Volta Redonda e compara com os <b>padrões nacionais de qualidade do ar da Resolução CONAMA nº 506/2024</b>.</p>
+  <p>A resolução adota os padrões em etapas: em 2024 valia a etapa <b>PI-1</b> e, desde 1º de janeiro de 2025, vale a <b>PI-2</b>. Para CO e poeira total (PTS) já vale o padrão final. O <b>padrão final (PF)</b>, sem data para entrar em vigor, usa os valores da Organização Mundial da Saúde (2021), feitos para proteger a saúde, e também aparece aqui como referência.</p>
+  <p>Selecione abaixo o poluente que você quer acompanhar:</p>
+  <div class="pbi-pols" role="group" aria-label="Poluente">
+    <button type="button" class="pbi-btn" data-pol="MP2,5" aria-pressed="true">MP 2,5</button>
+    <button type="button" class="pbi-btn" data-pol="MP10" aria-pressed="false">MP 10</button>
+    <button type="button" class="pbi-btn" data-pol="PTS" aria-pressed="false">PTS</button>
+    <button type="button" class="pbi-btn" data-pol="NO2" aria-pressed="false">NO2</button>
+    <button type="button" class="pbi-btn" data-pol="SO2" aria-pressed="false">SO2</button>
+    <button type="button" class="pbi-btn" data-pol="O3" aria-pressed="false">O3</button>
+    <button type="button" class="pbi-btn" data-pol="CO" aria-pressed="false">CO</button>
+    <select class="pbi-sel" id="sel-outros" aria-label="Outros poluentes (sem padrão nacional)">
+      <option value="">Outros poluentes (sem padrão)…</option>
+      <option value="NO">Monóxido de nitrogênio (NO)</option>
+      <option value="NOX">Óxidos de nitrogênio (NOx)</option>
+      <option value="BENZ">Benzeno</option>
+      <option value="TOL">Tolueno</option>
+      <option value="ETBENZ">Etilbenzeno</option>
+      <option value="MPX">m,p-Xileno</option>
+      <option value="OX">o-Xileno</option>
+      <option value="CH4">Metano (CH4)</option>
+      <option value="HCNM">Hidrocarbonetos não-metano</option>
+      <option value="HCT">Hidrocarbonetos totais</option>
+    </select>
+  </div>
+</section>
+
+<section id="relatorio" style="display:flex;flex-direction:column;gap:14px">
+  <h2 class="pbi-h2">Monitoramento de <span data-draw="pol-nome">—</span> em Volta Redonda</h2>
+
+  <div class="pbi-card pbi-pdf" id="pdf-box" hidden>
+    <p>Relatório em PDF com o poluente, o ano, o mês e as estações escolhidos: padrões, resumo, gráficos e tabelas deste painel.</p>
+    <button type="button" class="pbi-btn" id="pdf-btn">Baixar relatório em PDF</button>
+    <p class="mut" id="pdf-msg" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="pbi-row1">
+    <div class="pbi-card" id="filtros">
+      <div class="pbi-f">
+        <b>Ano</b>
+        <div class="pbi-anos" role="group" aria-label="Ano">
+        </div>
+      </div>
+      <div class="pbi-f">
+        <label for="sel-mes" style="cursor:default"><b>Mês</b></label>
+        <select id="sel-mes" aria-label="Mês">
+          <option value="">Ano inteiro</option>
+          <option value="01">janeiro</option><option value="02">fevereiro</option><option value="03">março</option>
+          <option value="04">abril</option><option value="05">maio</option><option value="06">junho</option>
+          <option value="07">julho</option><option value="08">agosto</option><option value="09">setembro</option>
+          <option value="10">outubro</option><option value="11">novembro</option><option value="12">dezembro</option>
+        </select>
+      </div>
+      <div class="pbi-f" role="group" aria-label="Estações">
+        <b>Estações</b>
+        <label><input type="checkbox" data-est="Belmonte" checked><span class="sw" data-stc="Belmonte"></span>Belmonte</label>
+        <label><input type="checkbox" data-est="Retiro" checked><span class="sw" data-stc="Retiro"></span>Retiro</label>
+        <label><input type="checkbox" data-est="Santa Cecília" checked><span class="sw" data-stc="Santa Cecília"></span>Santa Cecília</label>
+        <label><input type="checkbox" data-est="Victoria Braile" checked><span class="sw" data-stc="Victoria Braile"></span>Victoria Braile</label>
+      </div>
+    </div>
+
+    <div class="pbi-card">
+      <h3>Média das estações em <span data-draw="periodo">—</span></h3>
+      <div class="pbi-donut" data-draw="donut" data-source="auto"></div>
+    </div>
+
+    <div class="pbi-kpis">
+      <div class="pbi-card">
+        <h3 data-draw="kpi1-titulo">Último dia medido</h3>
+        <div class="pbi-kpi" data-draw="kpi" data-kind="k1" data-source="auto"></div>
+      </div>
+      <div class="pbi-card">
+        <h3>Máximo de 1 hora no último dia medido</h3>
+        <div class="pbi-kpi" data-draw="kpi" data-kind="maximo" data-source="auto"></div>
+      </div>
+      <div class="pbi-card span2" data-draw="ref-txt" data-source="ref" style="font-size:13px;text-align:center"></div>
+    </div>
+  </div>
+
+  <div class="pbi-row2">
+    <div class="pbi-card">
+      <h3><span data-draw="titulo-k1">—</span></h3>
+      <div class="pbi-chart" data-draw="barras" data-kind="k1" data-source="auto"></div>
+    </div>
+    <div class="pbi-card">
+      <h3><span data-draw="titulo-max">—</span></h3>
+      <div class="pbi-chart" data-draw="barras" data-kind="maximo" data-source="auto"></div>
+      <p class="mut" data-draw="nota-max" style="text-align:center"></p>
+    </div>
+  </div>
+
+  <div class="pbi-card" id="maximas">
+    <h3>Máximas diárias e horário · <span data-draw="pol-nome">—</span> · <span data-draw="periodo">—</span></h3>
+    <p class="mut" style="text-align:center">Para cada dia, o maior valor de 1 hora em cada estação e o horário em que ele foi registrado. Em destaque, o maior valor do período em cada estação.</p>
+    <div class="tw" style="max-height:440px;overflow-y:auto">
+      <table aria-label="Máximas diárias de 1 hora e horário, por estação">
+        <thead data-draw="max-cab"></thead>
+        <tbody data-draw="max-tabela"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pbi-card" id="resumo-ano">
+    <h3>Resumo de <span data-draw="ano-sel">—</span> por estação</h3>
+    <p style="text-align:center" data-draw="resumo-frase">—</p>
+    <div class="pbi-grid4">
+      <div class="pbi-f" data-draw="st-card" data-st="Belmonte"></div>
+      <div class="pbi-f" data-draw="st-card" data-st="Retiro"></div>
+      <div class="pbi-f" data-draw="st-card" data-st="Santa Cecília"></div>
+      <div class="pbi-f" data-draw="st-card" data-st="Victoria Braile"></div>
+    </div>
+    <p class="mut" data-draw="st-aviso">—</p>
+  </div>
+
+  <div class="pbi-grid2">
+    <div class="pbi-card">
+      <h3>Comparando os anos</h3>
+      <p class="mut" style="text-align:center" data-draw="anos-sub">—</p>
+      <div class="pbi-chart" data-draw="anos" data-source="resumo"></div>
+    </div>
+    <div class="pbi-card">
+      <h3>Situação de cada poluente em <span data-draw="ano-sel">—</span></h3>
+      <p class="mut" style="text-align:center">Estação com mais dias acima de cada padrão. Clique numa linha para abrir o poluente.</p>
+      <div class="tw">
+        <table data-source="resumo" data-row-key="ano,estacao,poluente" aria-label="Dias acima do padrão nacional em vigor e do padrão final, por poluente">
+          <thead><tr><th data-field="poluente">Poluente</th><th data-field="padrao">Padrão em vigor</th><th data-field="dias_acima">Dias acima do padrão em vigor</th><th data-field="dias_acima_pf">Dias acima do padrão final (OMS)</th><th data-field="estacao">Estação</th></tr></thead>
+          <tbody data-draw="panorama"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="pbi-card" id="calendario">
+    <h3>Dia a dia em <span data-draw="ano-sel">—</span> · <span data-draw="pol-metrica">—</span></h3>
+    <div class="pbi-leg aq-lim">
+      <span><span class="sw" style="background:var(--ok)"></span>Dentro do padrão final (OMS)</span>
+      <span class="aq-pfdif"><span class="sw" style="background:var(--warn)"></span>Acima do padrão final, dentro do padrão em vigor</span>
+      <span><span class="sw" style="background:var(--bad)"></span>Acima do padrão nacional em vigor</span>
+      <span><span class="sw sw-none"></span>Sem medição</span>
+    </div>
+    <div class="pbi-leg aq-nolim">
+      <span><span class="sw" style="width:50px;background:linear-gradient(90deg,rgba(91,74,158,.15),#5b4a9e)"></span>Cor mais forte = valor mais alto (sem padrão nacional)</span>
+      <span><span class="sw sw-none"></span>Sem medição</span>
+    </div>
+    <div class="pbi-grid2">
+      <div class="pbi-f"><b>Belmonte</b><div class="pbi-cal" data-draw="cal" data-st="Belmonte" data-source="auto"></div></div>
+      <div class="pbi-f"><b>Retiro</b><div class="pbi-cal" data-draw="cal" data-st="Retiro" data-source="auto"></div></div>
+      <div class="pbi-f"><b>Santa Cecília</b><div class="pbi-cal" data-draw="cal" data-st="Santa Cecília" data-source="auto"></div></div>
+      <div class="pbi-f"><b>Victoria Braile</b><div class="pbi-cal" data-draw="cal" data-st="Victoria Braile" data-source="auto"></div></div>
+    </div>
+  </div>
+
+  <div class="pbi-card aq-semi" id="semiautomaticas">
+    <h3>Outros bairros: estações semiautomáticas em <span data-draw="ano-sel">—</span></h3>
+    <p class="mut" style="text-align:center">Coletam o ar por 24 horas a cada 6 dias; o resultado sai depois de análise em laboratório. Medem só poeira (MP10, MP2,5 e PTS).</p>
+    <div class="tw">
+      <table data-source="resumo" data-row-key="ano,estacao,poluente" aria-label="Resumo das estações semiautomáticas">
+        <thead><tr><th data-field="estacao">Estação</th><th data-field="dias_validos">Medições</th><th data-field="media">Média</th><th data-field="anual">Média anual × padrão anual</th><th data-field="maxima">Maior valor</th><th data-field="dias_acima">Acima do padrão em vigor</th><th data-field="dias_acima_pf">Acima do padrão final</th></tr></thead>
+        <tbody data-draw="semi-tabela"></tbody>
+      </table>
+    </div>
+    <p class="mut" data-draw="semi-nota">—</p>
+  </div>
+</section>
+
+<details id="como-foi-feito" class="pbi-card">
+  <summary>Como estes números foram calculados</summary>
+  <ul>
+    <li>Fonte dos dados: INEA, sistema SIGQAr, página "Dados Tabulares do Monitor", buscados automaticamente todos os dias (última atualização em <span class="aq-atual">…</span>). A cada atualização, os últimos 30 dias são buscados de novo para incluir as correções do INEA. Entram todos os parâmetros de qualidade do ar com resultados desde 2024; MP1,0, xileno total e os metais na poeira não tiveram nenhum resultado.</li>
+    <li>Padrões: Resolução CONAMA nº 506, de 5 de julho de 2024 (Anexo I). Etapa PI-1 até 31/12/2024 e PI-2 a partir de 1º/01/2025; para CO e PTS vale o padrão final desde a publicação. Em 2024, antes de 9 de julho, valia a Resolução CONAMA 491/2018, cuja etapa PI-1 tem os mesmos valores. O padrão final (PF) corresponde às diretrizes da OMS de 2021 e ainda não tem data para entrar em vigor.</li>
+    <li>Como cada poluente é comparado, conforme a resolução: MP10, MP2,5, SO2 e PTS pela média de 24 horas; NO2 pela maior média horária do dia; O3 e CO pela maior média móvel de 8 horas do dia. Médias anuais: aritmética (MP10, MP2,5, SO2, NO2) e geométrica (PTS).</li>
+    <li>Estações automáticas: o INEA publica uma média a cada hora. O valor de 24 horas é a média das horas válidas, e só entram os dias com pelo menos 18 horas medidas. As médias móveis de 8 horas usam janelas dentro do mesmo dia com pelo menos 6 horas válidas.</li>
+    <li>Estações semiautomáticas: cada valor já é a média de 24 horas de uma coleta.</li>
+    <li>A média anual do ano corrente vai só até o último dia com dados (<span class="aq-fim">…</span>), e estações com poucos dias medidos não representam o ano inteiro; nesses casos a comparação com o padrão anual é apenas indicativa.</li>
+    <li>Máximas diárias: maior média horária válida do dia; o horário é o que o INEA registra para essa média horária (hora local).</li>
+    <li>Os poluentes sem padrão na resolução (NO, NOx, benzeno, tolueno, xilenos, etilbenzeno e hidrocarbonetos) aparecem só com seus valores. A estação Meteorológica Ilha das Águas Cruas mede só o clima; as semiautomáticas manuais (Belmonte, C. Pesquisa, Banerj e J. Europa) não tiveram resultados nestes anos. Os dados mais recentes ainda podem ser revisados pelo INEA.</li>
+  </ul>
+</details>
+
+<p class="aq-rodape">Painel independente feito com dados públicos do INEA. Não é uma publicação oficial do INEA nem do CONAMA. Fonte: <a href="https://qualidadedoar.inea.rj.gov.br/INEAPublico/DshBrdAQI">INEA – Qualidade do Ar</a>.</p>
+
+</div>
+
+<script>
+window.AQ_POL = 'MP2,5';
+window.AQ_ANO = '2026';
+window.AQ_MES = null;
+window.AQ_ANOS = ['2024', '2025', '2026'];
+window.AQ_AUTO = ['Belmonte', 'Retiro', 'Santa Cecília', 'Victoria Braile'];
+window.AQ_EST = new Set(window.AQ_AUTO);
+window.AQ_STC = { 'Belmonte': '#118DFF', 'Retiro': '#2B2A4C', 'Santa Cecília': '#2fb8c4', 'Victoria Braile': '#E66C37' };
+window.AQ_YC = ['#a99bd6', '#6a54b8', '#118DFF'];
+window.AQ_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+window.AQ_KLAB = { valor: 'Média de 24 horas', maximo: 'Maior média de 1 hora', max8h: 'Maior média de 8 horas' };
+window.AQ_ref = (pol) => {
+  const r = dash.data('ref');
+  if (r.status !== 'ok' || !Array.isArray(r.data)) return null;
+  return r.data.find((x) => x.poluente === (pol || window.AQ_POL)) || null;
+};
+window.AQ_std = (ref, ano) => ref && ref.padrao ? ref.padrao[ano || window.AQ_ANO] : null;
+window.AQ_k1 = (ref) => !ref ? 'valor' : ref.campo === 'maximo' ? 'valor' : ref.campo;
+window.AQ_dec = (pol) => { const r = window.AQ_ref(pol); return r && r.unidade === 'ppm' ? 2 : 1; };
+window.AQ_fmt = (v, d = 1) => v == null || v === '' || isNaN(v) ? '—' : (+v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+window.AQ_flim = (ref, v) => window.AQ_fmt(v, ref && ref.unidade === 'ppm' ? 0 : 0) + ' ' + (ref ? ref.unidade : '');
+window.AQ_date = (s) => d3.utcFormat('%d/%m/%Y')(d3.utcParse('%Y-%m-%d')(s));
+// level of a value against the standard in force (nac) and the final standard (pf)
+window.AQ_level = (v, ref, ano) => {
+  const s = window.AQ_std(ref, ano);
+  if (v == null || !s) return 'none';
+  if (v > s.v) return 'bad';
+  if (ref.pf != null && v > ref.pf) return 'warn';
+  return 'ok';
+};
+window.AQ_autoRows = () => { const d = dash.data('auto'); return d.status === 'ok' && Array.isArray(d.data) ? d.data : null; };
+window.AQ_mes = () => {
+  if (window.AQ_MES != null) return window.AQ_MES;
+  const rows = window.AQ_autoRows();
+  if (!rows) return '';
+  let max = '';
+  rows.forEach((r) => { if (r.poluente === window.AQ_POL && r.data.slice(0, 4) === window.AQ_ANO && r.data > max) max = r.data; });
+  window.AQ_MES = max ? max.slice(5, 7) : '';
+  document.querySelectorAll('#sel-mes').forEach((s) => { s.value = window.AQ_MES; });
+  return window.AQ_MES;
+};
+window.AQ_DRAWS = ['pol-nome', 'pol-metrica', 'periodo', 'kpi1-titulo', 'titulo-k1', 'titulo-max', 'nota-max', 'donut', 'kpi', 'ref-txt', 'barras', 'max-cab', 'max-tabela', 'ano-sel', 'resumo-frase', 'st-card', 'st-aviso', 'anos-sub', 'anos', 'panorama', 'cal', 'semi-tabela', 'semi-nota'];
+</script>
+
+<script>
+dash.calc('resumo', {
+  title: 'Resumo por ano, estação e poluente',
+  description: 'Por ano, estação e poluente: média, média anual (geométrica para PTS), pior dia e dias acima do padrão nacional em vigor (CONAMA 506/2024) e do padrão final (OMS 2021), usando a métrica de cada poluente.',
+  inputs: ['auto', 'semi', 'ref'],
+  fn: (auto, semi, ref) => {
+    const R = {};
+    ref.forEach((r) => { R[r.poluente] = r; });
+    const out = [];
+    const r3 = (x) => x == null ? null : Math.round(x * 1000) / 1000;
+    const num = (x) => x === null || x === undefined || x === '' ? null : +x;
+    for (const [tipo, rows] of [['automática', auto], ['semiautomática', semi]]) {
+      const g = d3.group(rows, (r) => r.data.slice(0, 4), (r) => r.estacao, (r) => r.poluente);
+      for (const [ano, a] of g) for (const [est, b] of a) for (const [pol, c] of b) {
+        const ref1 = R[pol] || {};
+        const campo = tipo === 'automática' ? (ref1.campo || 'valor') : 'valor';
+        const dias = c.filter((r) => num(r.valor) != null).sort((x, y) => x.data < y.data ? -1 : 1);
+        if (!dias.length) continue;
+        const vals = dias.map((r) => +r.valor);
+        const met = dias.filter((r) => num(r[campo]) != null);
+        const std = ref1.padrao ? ref1.padrao[ano] : null;
+        const pf = ref1.pf == null ? null : +ref1.pf;
+        const worst = met.length ? met.reduce((m, r) => +r[campo] > +m[campo] ? r : m, met[0]) : null;
+        const acima = std ? met.filter((r) => +r[campo] > std.v).length : null;
+        const acimaPf = pf != null ? met.filter((r) => +r[campo] > pf).length : null;
+        const anual = pol === 'PTS' ? Math.exp(d3.mean(vals.filter((v) => v > 0), (v) => Math.log(v))) : d3.mean(vals);
+        const pa = ref1.padrao_anual ? ref1.padrao_anual[ano] : null;
+        const last = met.length ? met[met.length - 1] : null;
+        out.push({ ano, estacao: est, tipo, poluente: pol, dias_validos: met.length || dias.length,
+          media: r3(d3.mean(vals)), anual: r3(anual), padrao_anual: pa ? pa.v : null, pf_anual: ref1.pf_anual == null ? null : +ref1.pf_anual,
+          maxima: worst ? r3(+worst[campo]) : null, dia_maxima: worst ? worst.data : null,
+          padrao: std ? std.v : null, etapa: std ? std.etapa : null, pf,
+          dias_acima: acima, pct_acima: acima == null || !met.length ? null : Math.round(acima / met.length * 1000) / 10,
+          dias_acima_pf: acimaPf, pct_acima_pf: acimaPf == null || !met.length ? null : Math.round(acimaPf / met.length * 1000) / 10,
+          ultimo_dia: last ? last.data : null, ultimo_valor: last ? r3(+last[campo]) : null });
+      }
+    }
+    return out;
+  }
+});
+</script>
+
+<script>
+const AQsections = () => {
+  const ref = window.AQ_ref();
+  const semi = dash.data('semi');
+  if (ref) {
+    const has = !!ref.padrao;
+    document.querySelectorAll('.aq-lim').forEach((e) => { e.hidden = !has; });
+    document.querySelectorAll('.aq-nolim').forEach((e) => { e.hidden = has; });
+    const s = window.AQ_std(ref);
+    document.querySelectorAll('.aq-pfdif').forEach((e) => { e.hidden = !(s && ref.pf != null && ref.pf < s.v); });
+  }
+  if (semi.status === 'ok') {
+    const inSemi = semi.data.some((r) => r.poluente === window.AQ_POL);
+    document.querySelectorAll('.aq-semi').forEach((e) => { e.hidden = !inSemi; });
+  }
+};
+dash.onData(AQsections);
+const AQredraw = () => { AQsections(); window.AQ_DRAWS.forEach((n) => dash.draw(n)); };
+const AQsetPol = (pol) => {
+  window.AQ_POL = pol;
+  document.querySelectorAll('.pbi-btn[data-pol]').forEach((b) => b.setAttribute('aria-pressed', b.getAttribute('data-pol') === pol ? 'true' : 'false'));
+  document.querySelectorAll('#sel-outros').forEach((s) => { s.value = Array.from(s.options).some((o) => o.value === pol) ? pol : ''; });
+  AQredraw();
+};
+window.AQ_pick = (pol) => {
+  AQsetPol(pol);
+  const t = document.getElementById('relatorio');
+  if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+document.querySelectorAll('.pbi-btn[data-pol]').forEach((b) => b.addEventListener('click', () => AQsetPol(b.getAttribute('data-pol'))));
+document.querySelectorAll('#sel-outros').forEach((s) => s.addEventListener('change', () => { if (s.value) AQsetPol(s.value); }));
+document.querySelectorAll('.pbi-anos').forEach((g) => g.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-ano]');
+  if (!b) return;
+  window.AQ_ANO = b.getAttribute('data-ano');
+  window.AQ_MES = null;
+  document.querySelectorAll('.pbi-anos button[data-ano]').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  AQredraw();
+}));
+document.querySelectorAll('#sel-mes').forEach((s) => s.addEventListener('change', () => { window.AQ_MES = s.value; AQredraw(); }));
+document.querySelectorAll('input[data-est]').forEach((c) => c.addEventListener('change', () => {
+  const st = c.getAttribute('data-est');
+  if (c.checked) window.AQ_EST.add(st); else window.AQ_EST.delete(st);
+  AQredraw();
+}));
+document.querySelectorAll('[data-stc]').forEach((s) => { s.style.background = window.AQ_STC[s.getAttribute('data-stc')]; });
+</script>
+
+<script>
+// Texts
+const refDraw = (field, fn) => (el) => {
+  const r = window.AQ_ref();
+  if (!r) { el.textContent = '—'; return; }
+  el.setAttribute('data-source', 'ref');
+  el.setAttribute('data-field', field);
+  el.setAttribute('data-where', 'poluente=' + encodeURIComponent(r.poluente));
+  el.textContent = fn(r);
+};
+dash.draw('pol-nome', refDraw('nome', (r) => r.nome));
+dash.draw('pol-metrica', refDraw('metrica', (r) => r.metrica));
+dash.draw('ano-sel', (el) => { el.textContent = window.AQ_ANO; });
+const AQperiodo = () => { const m = window.AQ_mes(); return m ? window.AQ_MESES[+m - 1] + ' de ' + window.AQ_ANO : window.AQ_ANO; };
+dash.draw('periodo', (el) => { el.textContent = AQperiodo(); });
+const AQktitle = (k) => {
+  const m = window.AQ_mes();
+  if (k === 'maximo') return (m ? 'Maior média de 1 hora de cada dia' : 'Maior média de 1 hora de cada mês') + ' · ' + AQperiodo();
+  if (k === 'max8h') return (m ? 'Maior média de 8 horas de cada dia' : 'Média mensal da maior média de 8 horas do dia') + ' · ' + AQperiodo();
+  return (m ? 'Média de 24 horas de cada dia' : 'Média de cada mês') + ' · ' + AQperiodo();
+};
+dash.draw('titulo-k1', (el) => { el.textContent = AQktitle(window.AQ_k1(window.AQ_ref())); });
+dash.draw('titulo-max', (el) => { el.textContent = AQktitle('maximo'); });
+dash.draw('kpi1-titulo', (el) => { el.textContent = window.AQ_KLAB[window.AQ_k1(window.AQ_ref())] + ' no último dia medido'; });
+dash.draw('nota-max', (el) => {
+  const r = window.AQ_ref();
+  el.textContent = !r || !r.padrao ? 'Picos de uma hora mostram episódios curtos de poluição forte.'
+    : r.campo === 'maximo' ? 'Para o NO2, o padrão nacional vale para a maior média de 1 hora do dia: as linhas estão neste gráfico.'
+    : 'O padrão deste poluente vale para a ' + r.metrica + ', por isso as linhas estão no outro gráfico. Picos de uma hora mostram episódios curtos de poluição forte.';
+});
+dash.draw('ref-txt', (el) => {
+  const r = window.AQ_ref();
+  el.replaceChildren();
+  if (!r) { el.textContent = '—'; return; }
+  const p1 = document.createElement('p'); p1.textContent = r.explicacao; el.append(p1);
+  const p2 = document.createElement('p');
+  const s = window.AQ_std(r), u = ' ' + r.unidade;
+  if (s) {
+    p2.style.fontWeight = '700';
+    p2.textContent = 'Padrão nacional em vigor em ' + window.AQ_ANO + ' (' + s.etapa + ', CONAMA 506/2024): ' + window.AQ_fmt(s.v, 0) + u + ' (' + r.metrica + ').' +
+      (r.pf != null && r.pf !== s.v ? ' Padrão final (OMS 2021): ' + window.AQ_fmt(r.pf, 0) + u + '.' : '');
+    el.append(p2);
+    if (r.padrao_anual) {
+      const pa = r.padrao_anual[window.AQ_ANO];
+      const p3 = document.createElement('p');
+      p3.textContent = 'Padrão anual (' + r.metrica_anual + '): ' + window.AQ_fmt(pa.v, 0) + u + (r.pf_anual != null && r.pf_anual !== pa.v ? '; padrão final ' + window.AQ_fmt(r.pf_anual, 0) + u : '') + '.';
+      el.append(p3);
+    }
+  } else {
+    p2.textContent = 'A Resolução CONAMA 506/2024 não tem padrão para este poluente. Valores em ' + r.unidade + '.';
+    el.append(p2);
+  }
+});
+</script>
+
+<script>
+// Donut: mean of each selected station over the chosen period
+dash.draw('donut', (el) => {
+  const rows = window.AQ_autoRows(), ref = window.AQ_ref();
+  el.replaceChildren();
+  if (!rows || !ref) { el.textContent = dash.data('auto').status === 'error' ? 'Não foi possível carregar os dados.' : 'Carregando…'; return; }
+  const mes = window.AQ_mes(), ano = window.AQ_ANO, pol = window.AQ_POL, dec = window.AQ_dec();
+  const g = d3.rollup(rows.filter((r) => r.poluente === pol && r.data.slice(0, 4) === ano && (!mes || r.data.slice(5, 7) === mes) && window.AQ_EST.has(r.estacao) && r.valor !== ''),
+    (v) => ({ media: d3.mean(v, (r) => +r.valor), n: v.length }), (r) => r.estacao);
+  const data = window.AQ_AUTO.filter((s) => g.has(s)).map((s) => ({ st: s, ...g.get(s) }));
+  if (!data.length) { el.textContent = 'Sem medições neste período nas estações escolhidas.'; return; }
+  const tot = d3.sum(data, (d) => d.media);
+  const W = el.clientWidth || 240, S = Math.min(W, 170), R = S / 2;
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', S).attr('role', 'img')
+    .attr('aria-label', 'Rosca com a média de ' + pol + ' de cada estação em ' + AQperiodo());
+  const gg = svg.append('g').attr('transform', `translate(${W / 2},${R})`);
+  const arcs = d3.pie().sort(null).value((d) => d.media)(data);
+  const arc = d3.arc().innerRadius(R * 0.5).outerRadius(R - 2);
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  gg.selectAll('path').data(arcs).join('path').attr('d', arc).style('fill', (a) => window.AQ_STC[a.data.st]).style('stroke', 'var(--card)').attr('stroke-width', 2)
+    .on('pointerenter', (ev, a) => {
+      tip.style('display', null).text(a.data.st + ': média ' + window.AQ_fmt(a.data.media, dec) + ' ' + ref.unidade + ' (' + a.data.n + ' dias)');
+      const tw = tip.node().offsetWidth;
+      tip.style('left', Math.max(0, (W - tw) / 2) + 'px').style('top', (S + 2) + 'px');
+    }).on('pointerleave', () => tip.style('display', 'none'));
+  gg.selectAll('text.pc').data(arcs.filter((a) => a.endAngle - a.startAngle > 0.35)).join('text').attr('class', 'pc')
+    .attr('transform', (a) => `translate(${arc.centroid(a)})`).attr('text-anchor', 'middle').attr('dominant-baseline', 'middle')
+    .style('fill', '#fff').style('font-weight', 700).text((a) => window.AQ_fmt(a.data.media / tot * 100, 0) + '%');
+  const leg = document.createElement('div');
+  leg.className = 'pbi-leg';
+  data.forEach((d) => {
+    const s = document.createElement('span');
+    const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = window.AQ_STC[d.st];
+    const t = document.createElement('span');
+    t.setAttribute('data-source', 'auto');
+    t.textContent = d.st + ': ' + window.AQ_fmt(d.media, dec) + ' ' + ref.unidade;
+    s.append(sw, t); leg.append(s);
+  });
+  el.append(leg);
+});
+
+// KPI: last measured day for each selected station
+const AQchipTxt = { ok: 'dentro do padrão final', warn: 'acima do padrão final', bad: 'acima do padrão em vigor' };
+dash.draw('kpi', (el) => {
+  const rows = window.AQ_autoRows(), ref = window.AQ_ref();
+  el.replaceChildren();
+  if (!rows || !ref) { el.textContent = 'Carregando…'; return; }
+  const kind = el.getAttribute('data-kind') === 'k1' ? window.AQ_k1(ref) : el.getAttribute('data-kind');
+  const ano = window.AQ_ANO, pol = window.AQ_POL, dec = window.AQ_dec();
+  const last = new Map();
+  rows.forEach((r) => {
+    if (r.poluente !== pol || r.data.slice(0, 4) !== ano || r[kind] === '' || r[kind] == null) return;
+    const o = last.get(r.estacao);
+    if (!o || r.data > o.data) last.set(r.estacao, r);
+  });
+  const sts = window.AQ_AUTO.filter((s) => window.AQ_EST.has(s));
+  if (!sts.length) { el.textContent = 'Escolha ao menos uma estação.'; return; }
+  sts.forEach((st) => {
+    const r = last.get(st);
+    const box = document.createElement('div');
+    const v = document.createElement('div'); v.className = 'v';
+    if (!r) v.textContent = '—';
+    else {
+      v.setAttribute('data-source', 'auto');
+      v.setAttribute('data-field', kind);
+      v.setAttribute('data-where', 'data=' + r.data + '&estacao=' + encodeURIComponent(st) + '&poluente=' + encodeURIComponent(pol));
+      v.textContent = window.AQ_fmt(r[kind], dec);
+    }
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = st;
+    const d = document.createElement('div'); d.className = 'd';
+    d.textContent = r ? window.AQ_date(r.data) + (kind === 'maximo' && r.hora_max ? ' às ' + r.hora_max : '') + ' · ' + ref.unidade : 'não mediu em ' + ano;
+    box.append(v, n, d);
+    if (r && kind === ref.campo && ref.padrao) {
+      const lvl = window.AQ_level(+r[kind], ref, ano);
+      const c = document.createElement('span'); c.className = 'chip chip-' + lvl;
+      c.textContent = AQchipTxt[lvl];
+      box.append(c);
+    }
+    el.append(box);
+  });
+});
+</script>
+
+<script>
+// Grouped bars per day of the chosen month (or per month of the year), one bar per station
+dash.draw('barras', (el) => {
+  const rows = window.AQ_autoRows(), ref = window.AQ_ref();
+  el.replaceChildren();
+  if (!rows || !ref) { el.textContent = dash.data('auto').status === 'error' ? 'Não foi possível carregar os dados.' : 'Carregando…'; return; }
+  const kind = el.getAttribute('data-kind') === 'k1' ? window.AQ_k1(ref) : el.getAttribute('data-kind');
+  const mes = window.AQ_mes(), ano = window.AQ_ANO, pol = window.AQ_POL, dec = window.AQ_dec();
+  const ests = window.AQ_AUTO.filter((s) => window.AQ_EST.has(s));
+  const sel = rows.filter((r) => r.poluente === pol && r.data.slice(0, 4) === ano && (!mes || r.data.slice(5, 7) === mes) && window.AQ_EST.has(r.estacao) && r[kind] !== '' && r[kind] != null);
+  if (!sel.length) { el.textContent = 'Sem medições de ' + pol + ' neste período nas estações escolhidas.'; return; }
+  let cats;
+  const vals = new Map(), quando = new Map();
+  if (mes) {
+    const nd = new Date(Date.UTC(+ano, +mes, 0)).getUTCDate();
+    cats = d3.range(1, nd + 1).map(String);
+    sel.forEach((r) => { const k = r.estacao + '|' + (+r.data.slice(8, 10)); vals.set(k, +r[kind]); quando.set(k, r); });
+  } else {
+    cats = d3.range(1, 13).map(String);
+    d3.rollup(sel, (v) => kind === 'maximo' ? d3.max(v, (r) => +r[kind]) : d3.mean(v, (r) => +r[kind]), (r) => r.estacao, (r) => +r.data.slice(5, 7))
+      .forEach((m, st) => m.forEach((v, k) => vals.set(st + '|' + k, v)));
+    if (kind === 'maximo') sel.forEach((r) => { const k = r.estacao + '|' + (+r.data.slice(5, 7)); const o = quando.get(k); if (!o || +r.maximo > +o.maximo) quando.set(k, r); });
+  }
+  const s = window.AQ_std(ref);
+  const lines = kind === ref.campo && s ? [{ v: s.v, c: 'var(--nac)', n: 'Padrão em vigor ' + ano + ' (' + s.etapa + ')' }]
+    .concat(ref.pf != null && ref.pf !== s.v ? [{ v: ref.pf, c: 'var(--pf)', n: 'Padrão final (OMS 2021)' }] : []) : [];
+  const W = el.clientWidth || 600, H = 260, m = { t: 12, r: 10, b: 34, l: 46 };
+  const x0 = d3.scaleBand().domain(cats).range([m.l, W - m.r]).padding(0.15);
+  const x1 = d3.scaleBand().domain(ests).range([0, x0.bandwidth()]).padding(0.04);
+  const top = Math.max(d3.max(Array.from(vals.values())) || 0, d3.max(lines, (l) => +l.v) || 0);
+  const y = d3.scaleLinear().domain([0, top * 1.1 || 1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Barras de ' + pol + ' por ' + (mes ? 'dia' : 'mês') + ' em ' + AQperiodo() + ', uma por estação');
+  const every = mes ? (W < 500 ? 5 : W < 800 ? 2 : 1) : (W < 420 ? 2 : 1);
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x0).tickSizeOuter(0).tickValues(cats.filter((c, i) => mes ? (+c === 1 || +c % every === 0) : i % every === 0))
+      .tickFormat((c) => mes ? c : window.AQ_MESES[+c - 1].slice(0, 3)));
+  svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', H - 2).attr('text-anchor', 'middle').text(mes ? 'Dia do mês' : 'Mês');
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('~g')))
+    .call((g) => g.selectAll('.tick line').clone().attr('x2', W - m.l - m.r).style('stroke', 'rgba(90,81,116,.18)'))
+    .call((g) => g.select('.domain').remove());
+  svg.append('text').attr('transform', `translate(11,${(m.t + H - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text(ref.unidade);
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  cats.forEach((c) => ests.forEach((st) => {
+    const v = vals.get(st + '|' + c);
+    if (v == null) return;
+    const bx = x0(c) + x1(st);
+    svg.append('rect').attr('x', bx).attr('width', Math.max(1, x1.bandwidth())).attr('y', y(v)).attr('height', Math.max(1, y(0) - y(v)))
+      .style('fill', window.AQ_STC[st])
+      .on('pointerenter', () => {
+        const when = mes ? String(c).padStart(2, '0') + '/' + mes + '/' + ano : window.AQ_MESES[+c - 1] + '/' + ano;
+        const q = kind === 'maximo' ? quando.get(st + '|' + c) : null;
+        const extra = q && q.hora_max ? (mes ? ' às ' + q.hora_max : ' em ' + window.AQ_date(q.data) + ' às ' + q.hora_max) : '';
+        tip.style('display', null).text(st + ' · ' + when + ': ' + window.AQ_fmt(v, dec) + ' ' + ref.unidade + extra);
+        const tw = tip.node().offsetWidth;
+        tip.style('left', Math.max(0, Math.min(W - tw, bx - tw / 2)) + 'px').style('top', Math.max(0, y(v) - 32) + 'px');
+      }).on('pointerleave', () => tip.style('display', 'none'));
+  }));
+  lines.forEach((l) => {
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(+l.v)).attr('y2', y(+l.v)).style('stroke', l.c).attr('stroke-width', 2.5);
+  });
+  const leg = document.createElement('div');
+  leg.className = 'pbi-leg';
+  ests.forEach((st) => {
+    const sp = document.createElement('span');
+    const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = window.AQ_STC[st];
+    sp.append(sw, st); leg.append(sp);
+  });
+  lines.forEach((l) => {
+    const sp = document.createElement('span');
+    const sw = document.createElement('span'); sw.className = 'ln'; sw.style.background = l.c;
+    sp.append(sw, l.n + ': ' + window.AQ_fmt(l.v, 0) + ' ' + ref.unidade); leg.append(sp);
+  });
+  el.append(leg);
+});
+
+// Daily maxima with time, one column per selected station
+dash.draw('max-cab', (el) => {
+  el.replaceChildren();
+  const tr = document.createElement('tr');
+  const th = (t) => { const e = document.createElement('th'); e.textContent = t; tr.append(e); };
+  th('Dia');
+  window.AQ_AUTO.filter((s) => window.AQ_EST.has(s)).forEach((s) => th(s));
+  el.append(tr);
+});
+dash.draw('max-tabela', (tb) => {
+  tb.replaceChildren();
+  const rows = window.AQ_autoRows(), ref = window.AQ_ref();
+  if (!rows || !ref) return;
+  const mes = window.AQ_mes(), ano = window.AQ_ANO, pol = window.AQ_POL, dec = window.AQ_dec();
+  const ests = window.AQ_AUTO.filter((s) => window.AQ_EST.has(s));
+  const by = new Map(), top = new Map();
+  rows.forEach((r) => {
+    if (r.poluente !== pol || r.data.slice(0, 4) !== ano || (mes && r.data.slice(5, 7) !== mes) || !window.AQ_EST.has(r.estacao) || r.maximo === '' || r.maximo == null) return;
+    if (!by.has(r.data)) by.set(r.data, new Map());
+    by.get(r.data).set(r.estacao, r);
+    if (!top.has(r.estacao) || +r.maximo > +top.get(r.estacao).maximo) top.set(r.estacao, r);
+  });
+  const dias = Array.from(by.keys()).sort().reverse();
+  if (!dias.length) {
+    const tr = document.createElement('tr'); const td = document.createElement('td');
+    td.colSpan = ests.length + 1; td.textContent = 'Sem medições neste período nas estações escolhidas.'; tr.append(td); tb.append(tr); return;
+  }
+  dias.forEach((d) => {
+    const tr = document.createElement('tr');
+    const t0 = document.createElement('td'); t0.textContent = window.AQ_date(d); tr.append(t0);
+    ests.forEach((st) => {
+      const td = document.createElement('td');
+      const r = by.get(d).get(st);
+      if (!r) td.textContent = '—';
+      else {
+        td.setAttribute('data-source', 'auto');
+        td.setAttribute('data-field', 'maximo');
+        td.setAttribute('data-where', 'data=' + d + '&estacao=' + encodeURIComponent(st) + '&poluente=' + encodeURIComponent(pol));
+        td.append(window.AQ_fmt(r.maximo, dec));
+        if (r.hora_max) { const s = document.createElement('span'); s.className = 'hr'; s.textContent = r.hora_max; td.append(s); }
+        if (top.get(st) === r) td.className = 'pico';
+      }
+      tr.append(td);
+    });
+    tb.append(tr);
+  });
+});
+</script>
+
+<script>
+const AQrows = () => { const r = dash.data('resumo'); return r.status === 'ok' && Array.isArray(r.data) ? r.data : null; };
+const AQrow = (st) => { const d = AQrows(); return d ? d.find((x) => x.ano === window.AQ_ANO && x.estacao === st && x.poluente === window.AQ_POL) || null : null; };
+const AQmark = (el, field, st) => {
+  el.setAttribute('data-source', 'resumo');
+  el.setAttribute('data-field', field);
+  el.setAttribute('data-where', 'ano=' + window.AQ_ANO + '&estacao=' + encodeURIComponent(st) + '&poluente=' + encodeURIComponent(window.AQ_POL));
+};
+const AQspan = (txt, field, st, tag) => { const e = document.createElement(tag || 'b'); AQmark(e, field, st); e.textContent = txt; return e; };
+
+dash.draw('resumo-frase', (el) => {
+  el.replaceChildren();
+  const d = AQrows(), ref = window.AQ_ref();
+  if (!d || !ref) { el.textContent = '—'; return; }
+  const auto = d.filter((x) => x.ano === window.AQ_ANO && x.tipo === 'automática' && x.poluente === window.AQ_POL);
+  if (!auto.length) { el.textContent = 'Nenhuma estação automática mediu este poluente em ' + window.AQ_ANO + '.'; return; }
+  const s = window.AQ_std(ref);
+  if (!s) {
+    const w = auto.reduce((a, b) => b.media > a.media ? b : a);
+    el.append('Sem padrão nacional para este poluente. A maior média do ano foi em ', AQspan(w.estacao, 'estacao', w.estacao), ': ', AQspan(window.AQ_fmt(w.media, window.AQ_dec()) + ' ' + ref.unidade, 'media', w.estacao), '.');
+    return;
+  }
+  const tot = d3.sum(auto, (x) => x.dias_acima || 0);
+  const wn = auto.reduce((a, b) => (b.dias_acima || 0) > (a.dias_acima || 0) ? b : a);
+  if (tot === 0) el.append(AQspan('Nenhum dia', 'dias_acima', wn.estacao), ' acima do padrão nacional em vigor (' + s.etapa + ', ' + window.AQ_fmt(s.v, 0) + ' ' + ref.unidade + ') nas estações automáticas. ');
+  else el.append('Acima do padrão nacional em vigor (' + s.etapa + ', ' + window.AQ_fmt(s.v, 0) + ' ' + ref.unidade + '): ', AQspan(wn.dias_acima + ' dias', 'dias_acima', wn.estacao), ' em ', AQspan(wn.estacao, 'estacao', wn.estacao), '. ');
+  if (ref.pf != null && ref.pf !== s.v) {
+    const wp = auto.reduce((a, b) => (b.pct_acima_pf || 0) > (a.pct_acima_pf || 0) ? b : a);
+    el.append('Pelo padrão final (OMS 2021, ' + window.AQ_fmt(ref.pf, 0) + ' ' + ref.unidade + '), ', AQspan(wp.estacao, 'estacao', wp.estacao), ' passou do limite em ', AQspan(wp.dias_acima_pf + ' de ' + wp.dias_validos + ' dias', 'dias_acima_pf', wp.estacao), ' (', AQspan(window.AQ_fmt(wp.pct_acima_pf, 0) + '%', 'pct_acima_pf', wp.estacao, 'span'), ').');
+  }
+});
+
+dash.draw('st-card', (el) => {
+  const st = el.getAttribute('data-st');
+  el.replaceChildren();
+  const ref = window.AQ_ref(), r = AQrow(st), dec = window.AQ_dec();
+  const h = document.createElement('b'); h.textContent = st; el.append(h);
+  if (!r || !ref) { const p = document.createElement('p'); p.className = 'mut'; p.textContent = 'Não mediu este poluente em ' + window.AQ_ANO + '.'; el.append(p); return; }
+  const top = document.createElement('div');
+  const big = AQspan(window.AQ_fmt(r.media, dec), 'media', st, 'span'); big.className = 'big';
+  const lab = document.createElement('span'); lab.className = 'mut'; lab.textContent = ' média do ano (' + r.dias_validos + ' dias)';
+  top.append(big, lab); el.append(top);
+  const s = window.AQ_std(ref);
+  if (s) {
+    const p1 = document.createElement('p');
+    p1.append('Acima do padrão em vigor: ', AQspan(String(r.dias_acima), 'dias_acima', st), ' dias');
+    el.append(p1);
+    if (ref.pf != null && ref.pf !== s.v) {
+      const p2 = document.createElement('p');
+      p2.append('Acima do padrão final (OMS): ', AQspan(r.dias_acima_pf + ' (' + window.AQ_fmt(r.pct_acima_pf, 0) + '%)', 'dias_acima_pf', st), ' dias');
+      const bar = document.createElement('div'); bar.className = 'bar';
+      const sp = document.createElement('span'); sp.style.width = (r.pct_acima_pf || 0) + '%'; bar.append(sp);
+      bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', r.pct_acima_pf + '% dos dias acima do padrão final');
+      el.append(p2, bar);
+    }
+    if (r.padrao_anual != null) {
+      const p3 = document.createElement('p');
+      const lvl = r.anual > r.padrao_anual ? 'bad' : (r.pf_anual != null && r.anual > r.pf_anual ? 'warn' : 'ok');
+      const chip = document.createElement('span'); chip.className = 'chip chip-' + lvl;
+      chip.textContent = lvl === 'bad' ? 'acima do padrão anual' : lvl === 'warn' ? 'acima do padrão anual final' : 'dentro dos padrões anuais';
+      p3.append((ref.poluente === 'PTS' ? 'Média geométrica anual: ' : 'Média anual: '), AQspan(window.AQ_fmt(r.anual, dec) + ' ' + ref.unidade, 'anual', st), ' (padrão ' + window.AQ_fmt(r.padrao_anual, 0) + ') ', chip);
+      el.append(p3);
+    }
+    const p4 = document.createElement('p'); p4.className = 'mut';
+    p4.append('Pior dia (' + ref.metrica + '): ', AQspan(window.AQ_fmt(r.maxima, dec) + ' ' + ref.unidade, 'maxima', st, 'span'), ' em ', AQspan(window.AQ_date(r.dia_maxima), 'dia_maxima', st, 'span'));
+    el.append(p4);
+  } else {
+    const p4 = document.createElement('p'); p4.className = 'mut';
+    p4.append('Dia com maior média: ', AQspan(window.AQ_fmt(r.maxima, dec) + ' ' + ref.unidade, 'maxima', st, 'span'), ' em ', AQspan(window.AQ_date(r.dia_maxima), 'dia_maxima', st, 'span'));
+    el.append(p4);
+  }
+});
+dash.draw('st-aviso', (el) => {
+  if (!AQrows()) { el.textContent = '—'; return; }
+  const poucos = window.AQ_AUTO.filter((st) => { const x = AQrow(st); return x && x.dias_validos < 180; });
+  el.textContent = poucos.length ? poucos.join(' e ') + (poucos.length > 1 ? ' tiveram' : ' teve') + ' menos de 180 dias medidos em ' + window.AQ_ANO + '; a média anual não representa o ano inteiro.' : '';
+});
+
+dash.draw('panorama', (tb) => {
+  tb.replaceChildren();
+  const d = AQrows(), ref = dash.data('ref');
+  if (!d || ref.status !== 'ok') return;
+  ref.data.filter((r) => r.padrao).forEach((r) => {
+    const s = r.padrao[window.AQ_ANO];
+    const c = d.filter((x) => x.ano === window.AQ_ANO && x.poluente === r.poluente && x.dias_validos >= 30);
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-click', '');
+    tr.addEventListener('click', () => window.AQ_pick(r.poluente));
+    const td = (t) => { const e = document.createElement('td'); if (t != null) e.textContent = t; tr.append(e); return e; };
+    td(r.nome);
+    td(s.etapa + ': ' + window.AQ_fmt(s.v, 0) + ' ' + r.unidade);
+    if (!c.length) { td('sem dados'); td('—'); td('—'); tb.append(tr); return; }
+    const w = c.reduce((a, b) => ((b.dias_acima || 0) > (a.dias_acima || 0) || ((b.dias_acima || 0) === (a.dias_acima || 0) && (b.pct_acima_pf || 0) > (a.pct_acima_pf || 0))) ? b : a);
+    tr.setAttribute('data-key', [w.ano, w.estacao, w.poluente].map(encodeURIComponent).join(','));
+    const c1 = td(null), ch1 = document.createElement('span');
+    ch1.className = 'chip chip-' + (w.dias_acima > 0 ? 'bad' : 'ok'); ch1.textContent = w.dias_acima + ' de ' + w.dias_validos; c1.append(ch1);
+    const c2 = td(null);
+    if (r.pf != null && r.pf !== s.v) { const ch2 = document.createElement('span'); ch2.className = 'chip chip-' + (w.dias_acima_pf > 0 ? 'warn' : 'ok'); ch2.textContent = w.dias_acima_pf + ' (' + window.AQ_fmt(w.pct_acima_pf, 0) + '%)'; c2.append(ch2); }
+    else c2.textContent = 'igual ao em vigor';
+    td(w.estacao + (w.tipo === 'semiautomática' ? ' (semiaut.)' : ''));
+    tb.append(tr);
+  });
+});
+</script>
+
+<script>
+// Year comparison
+dash.draw('anos-sub', (el) => {
+  const ref = window.AQ_ref();
+  el.textContent = !ref ? '—' : !ref.padrao ? 'Média de cada ano, em ' + ref.unidade + ' (sem padrão nacional)'
+    : (ref.pf != null && ref.pf !== window.AQ_std(ref).v) ? 'Porcentagem dos dias acima do padrão final (OMS 2021, ' + window.AQ_fmt(ref.pf, 0) + ' ' + ref.unidade + '); o número de dias acima do padrão em vigor aparece ao passar o mouse'
+    : 'Porcentagem dos dias acima do padrão nacional (' + window.AQ_fmt(ref.pf, 0) + ' ' + ref.unidade + ')';
+});
+dash.draw('anos', (el) => {
+  const d = dash.data('resumo'), ref = window.AQ_ref();
+  el.replaceChildren();
+  if (d.status !== 'ok' || !Array.isArray(d.data) || !ref) { el.textContent = d.status === 'error' ? 'Não foi possível carregar os dados.' : 'Carregando…'; return; }
+  const pol = window.AQ_POL, hasLim = !!ref.padrao;
+  const field = hasLim ? 'pct_acima_pf' : 'media';
+  const fmt = (v) => hasLim ? window.AQ_fmt(v, 0) + '%' : window.AQ_fmt(v, window.AQ_dec());
+  const rows = d.data.filter((r) => r.tipo === 'automática' && r.poluente === pol && r.dias_validos >= 30);
+  const W = el.clientWidth || 600, H = 240, m = { t: 18, r: 8, b: 26, l: 40 };
+  const x0 = d3.scaleBand().domain(window.AQ_AUTO).range([m.l, W - m.r]).padding(0.2);
+  const x1 = d3.scaleBand().domain(window.AQ_ANOS).range([0, x0.bandwidth()]).padding(0.08);
+  const top = d3.max(rows, (r) => r[field]) || 0;
+  const y = d3.scaleLinear().domain([0, Math.max(hasLim ? 10 : 0, top) * 1.12 || 1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', hasLim ? 'Barras com a porcentagem de dias acima do padrão final para ' + pol + ' por estação e ano' : 'Barras com a média anual de ' + pol + ' por estação e ano');
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x0).tickSizeOuter(0).tickFormat((s) => W < 480 ? s.split(' ')[0] : s));
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => hasLim ? v + '%' : d3.format('~g')(v)))
+    .call((g) => g.selectAll('.tick line').clone().attr('x2', W - m.l - m.r).style('stroke', 'rgba(90,81,116,.18)'))
+    .call((g) => g.select('.domain').remove());
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  window.AQ_AUTO.forEach((st) => {
+    window.AQ_ANOS.forEach((ano, i) => {
+      const r = rows.find((z) => z.estacao === st && z.ano === ano);
+      const bx = x0(st) + x1(ano);
+      if (!r) { svg.append('text').attr('x', bx + x1.bandwidth() / 2).attr('y', H - m.b - 4).attr('text-anchor', 'middle').text('s/d'); return; }
+      const v = r[field];
+      svg.append('rect').attr('x', bx).attr('width', x1.bandwidth()).attr('y', y(v)).attr('height', Math.max(1, y(0) - y(v)))
+        .style('fill', window.AQ_YC[i])
+        .on('pointerenter', () => {
+          tip.style('display', null).text(st + ' · ' + ano + ': ' + (hasLim ? r.dias_acima_pf + ' de ' + r.dias_validos + ' dias acima do padrão final (' + fmt(v) + ') · ' + r.dias_acima + ' acima do padrão em vigor (' + r.etapa + ')' : r.dias_validos + ' dias · média ' + window.AQ_fmt(r.media, window.AQ_dec()) + ' ' + ref.unidade));
+          const tw = tip.node().offsetWidth;
+          tip.style('left', Math.max(0, Math.min(W - tw, bx - tw / 2)) + 'px').style('top', Math.max(0, y(v) - 32) + 'px');
+        }).on('pointerleave', () => tip.style('display', 'none'));
+      if (x1.bandwidth() >= 26) svg.append('text').attr('x', bx + x1.bandwidth() / 2).attr('y', y(v) - 4).attr('text-anchor', 'middle').text(fmt(v));
+    });
+  });
+  const leg = document.createElement('div');
+  leg.className = 'pbi-leg';
+  window.AQ_ANOS.forEach((a, i) => {
+    const s = document.createElement('span');
+    const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = window.AQ_YC[i];
+    const et = ((window.AQ_ref('MP10') || {}).padrao || {})[a];
+    const fim = a === window.AQ_ANOS[window.AQ_ANOS.length - 1] && window.AQ_FIM ? ', até ' + window.AQ_FIM.slice(8, 10) + '/' + window.AQ_FIM.slice(5, 7) : '';
+    s.append(sw, a + (et ? ' (' + et.etapa + fim + ')' : fim ? ' (' + fim.slice(2) + ')' : '')); leg.append(s);
+  });
+  const sd = document.createElement('span'); sd.textContent = 's/d = sem dados'; leg.append(sd);
+  el.append(leg);
+});
+
+// Calendar heatmap
+dash.draw('cal', (el) => {
+  const st = el.getAttribute('data-st');
+  const rows = window.AQ_autoRows(), ref = window.AQ_ref();
+  el.replaceChildren();
+  if (!rows || !ref) { el.textContent = dash.data('auto').status === 'error' ? 'Não foi possível carregar os dados.' : 'Carregando…'; return; }
+  const pol = window.AQ_POL, ano = window.AQ_ANO, hasLim = !!ref.padrao, campo = ref.campo || 'valor';
+  const byDate = new Map();
+  let fim = ano + '-01-01';
+  rows.forEach((r) => {
+    if (r.data.slice(0, 4) !== ano) return;
+    if (r.data > fim) fim = r.data;
+    if (r.estacao === st && r.poluente === pol && r[campo] !== '' && r[campo] != null) byDate.set(r.data, +r[campo]);
+  });
+  if (!byDate.size) { el.textContent = 'Esta estação não mediu este poluente em ' + ano + '.'; return; }
+  const hi = d3.quantile(Array.from(byDate.values()).sort(d3.ascending), 0.95) || 1;
+  const months = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const W = el.clientWidth || 300, lab = 34;
+  const cell = Math.max(5, Math.min(16, Math.floor((W - lab) / 31)));
+  const rowH = Math.max(cell, 16);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', 12 * rowH + 4)
+    .attr('role', 'img').attr('aria-label', 'Calendário de ' + st + ' com a cor de cada dia de ' + ano + ' para ' + pol);
+  const colors = { ok: 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' };
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  const dec = window.AQ_dec();
+  months.forEach((mn, mi) => {
+    svg.append('text').attr('x', 0).attr('y', mi * rowH + rowH / 2).attr('dominant-baseline', 'middle').text(mn);
+    const nd = new Date(Date.UTC(+ano, mi + 1, 0)).getUTCDate();
+    for (let day = 1; day <= nd; day++) {
+      const key = ano + '-' + String(mi + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      if (key > fim) break;
+      const v = byDate.has(key) ? byDate.get(key) : null;
+      const rect = svg.append('rect').attr('x', lab + (day - 1) * cell).attr('y', mi * rowH + (rowH - cell) / 2)
+        .attr('width', cell - 1).attr('height', cell - 1).attr('rx', 2);
+      if (v == null) rect.style('fill', 'none').style('stroke', '#9e94b5').style('stroke-dasharray', '2,1');
+      else if (hasLim) rect.style('fill', colors[window.AQ_level(v, ref, ano)]);
+      else rect.style('fill', '#5b4a9e').style('fill-opacity', 0.15 + 0.85 * Math.min(1, v / hi));
+      rect.on('pointerenter', () => {
+        const x = lab + (day - 1) * cell, yy = mi * rowH;
+        tip.style('display', null).text(window.AQ_date(key) + ': ' + (v == null ? 'sem medição' : window.AQ_fmt(v, dec) + ' ' + ref.unidade));
+        const tw = tip.node().offsetWidth;
+        tip.style('left', Math.max(0, Math.min(W - tw, x - tw / 2)) + 'px').style('top', (yy + rowH + 4) + 'px');
+      }).on('pointerleave', () => tip.style('display', 'none'));
+    }
+  });
+});
+
+// Semi-automatic table
+dash.draw('semi-tabela', (tb) => {
+  tb.replaceChildren();
+  const d = AQrows(), ref = window.AQ_ref();
+  if (!d || !ref) return;
+  const pol = window.AQ_POL, ano = window.AQ_ANO, u = ' ' + ref.unidade;
+  d.filter((x) => x.ano === ano && x.tipo === 'semiautomática' && x.poluente === pol).sort((a, b) => b.media - a.media).forEach((x) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-key', [x.ano, x.estacao, x.poluente].map(encodeURIComponent).join(','));
+    const td = (t) => { const e = document.createElement('td'); if (t != null) e.textContent = t; tr.append(e); return e; };
+    td(x.estacao); td(x.dias_validos); td(window.AQ_fmt(x.media) + u);
+    td(x.padrao_anual == null ? '—' : window.AQ_fmt(x.anual) + ' × ' + window.AQ_fmt(x.padrao_anual, 0));
+    td(window.AQ_fmt(x.maxima) + u);
+    const chip = (n, lvl) => { const c = td(null); if (n == null) { c.textContent = '—'; return; } const s = document.createElement('span'); s.className = 'chip chip-' + (n === 0 ? 'ok' : lvl); s.textContent = n + ' de ' + x.dias_validos; c.append(s); };
+    chip(x.dias_acima, 'bad');
+    if (x.pf != null && x.pf !== x.padrao) chip(x.dias_acima_pf, 'warn'); else td('igual');
+    tb.append(tr);
+  });
+});
+dash.draw('semi-nota', (el) => {
+  const d = AQrows();
+  if (!d) { el.textContent = '—'; return; }
+  const pol = window.AQ_POL, ano = window.AQ_ANO;
+  const semi = d.filter((x) => x.tipo === 'semiautomática');
+  const com = new Set(semi.filter((x) => x.ano === ano && x.poluente === pol).map((x) => x.estacao));
+  const sem = Array.from(new Set(semi.map((x) => x.estacao))).sort().filter((s) => !com.has(s));
+  el.textContent = sem.length ? 'Sem resultados de ' + pol + ' em ' + ano + ': ' + sem.join(', ') + '.' : '';
+});
+</script>
+
+<script>
+// PDF report of the current selection (jsPDF loaded on demand from cdnjs)
+{
+  const box = document.getElementById('pdf-box'), btn = document.getElementById('pdf-btn'), msg = document.getElementById('pdf-msg');
+  let dl = null;
+  dl = { save: async ({ filename, data }) => {
+    const u = URL.createObjectURL(data), a = document.createElement('a');
+    a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 10000);
+    return { status: 'saved' };
+  } };
+  if (box) box.hidden = false;
+  const loadJs = (src) => new Promise((ok, no) => {
+    if (document.querySelector('script[src="' + src + '"]')) { ok(); return; }
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.append(s);
+  });
+  const libs = async () => {
+    if (!(window.jspdf && window.jspdf.jsPDF)) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    if (!window.jspdf.jsPDF.API.autoTable) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+    return window.jspdf.jsPDF;
+  };
+  // jsPDF's built-in fonts cover Latin-1 only
+  const L = (s) => String(s == null ? '' : s).replace(/[\u2013\u2014]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
+    .replace(/\u2026/g, '...').replace(/\u2264/g, '<=').replace(/\u2265/g, '>=').replace(/\u2082/g, '2').replace(/\u2083/g, '3').replace(/[^\x00-\xff]/g, '').replace(/\s+/g, ' ').trim();
+  const txt = (sel) => { const e = document.querySelector(sel); return e ? L(e.textContent) : ''; };
+  const hex = (c) => { const m = String(c).match(/\d+(\.\d+)?/g); return m ? m.slice(0, 3).map(Number) : [0, 0, 0]; };
+  const css = (v) => getComputedStyle(document.querySelector('.aq')).getPropertyValue(v).trim();
+  // SVG chart -> PNG data URL, with computed styles copied inline
+  const svgPng = (holder) => new Promise((ok) => {
+    const svg = holder && holder.querySelector('svg');
+    if (!svg) { ok(null); return; }
+    const W = +svg.getAttribute('width'), H = +svg.getAttribute('height');
+    const cl = svg.cloneNode(true);
+    const a = svg.querySelectorAll('*'), b = cl.querySelectorAll('*');
+    a.forEach((el, i) => {
+      const cs = getComputedStyle(el), t = b[i];
+      ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'font-size', 'font-weight'].forEach((p) => t.style.setProperty(p, cs.getPropertyValue(p)));
+      t.style.setProperty('font-family', 'Helvetica, Arial, sans-serif');
+    });
+    cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: 'image/svg+xml' }));
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'), k = 2; c.width = W * k; c.height = H * k;
+      const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.scale(k, k); g.drawImage(img, 0, 0, W, H);
+      URL.revokeObjectURL(url); ok({ data: c.toDataURL('image/jpeg', 0.9), w: W, h: H });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); ok(null); };
+    img.src = url;
+  });
+  const tableRows = (tb) => Array.from(tb ? tb.querySelectorAll('tr') : []).map((tr) => Array.from(tr.children).map((td) => L(td.textContent)));
+  const headRow = (table) => Array.from(table.querySelectorAll('thead th')).map((th) => L(th.textContent));
+
+  const build = async () => {
+    const jsPDF = await libs();
+    const ref = window.AQ_ref();
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    const PW = 210, M = 14, CW = PW - 2 * M, ROXO = [74, 42, 133], TINTA = [43, 35, 64], MUT = [90, 81, 116];
+    let y = 0;
+    const need = (h) => { if (y + h > 282) { doc.addPage(); y = 16; } };
+    const h2 = (t) => { y += 2; need(14); doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor(...ROXO); doc.text(L(t), M, y); y += 6; };
+    const para = (t, o = {}) => {
+      if (!t) return;
+      doc.setFont('helvetica', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.size || 10); doc.setTextColor(...(o.color || TINTA));
+      const lines = doc.splitTextToSize(L(t), CW);
+      lines.forEach((ln) => { need(5); doc.text(ln, M, y); y += (o.size || 10) * 0.45; });
+      y += 2;
+    };
+    const tabela = (head, body, o = {}) => {
+      if (!body.length) return;
+      doc.autoTable({ head: [head], body, startY: y, margin: { left: M, right: M, top: 16 }, theme: 'grid',
+        styles: { font: 'helvetica', fontSize: o.fs || 8.5, cellPadding: 1.6, textColor: TINTA, lineColor: [207, 198, 223], lineWidth: 0.2 },
+        headStyles: { fillColor: [236, 231, 244], textColor: MUT, fontStyle: 'bold' },
+        columnStyles: { 0: { fontStyle: 'bold' } }, didParseCell: o.didParseCell });
+      y = doc.lastAutoTable.finalY + 6;
+    };
+    const legenda = (items) => {
+      need(6); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); let x = M;
+      items.forEach((it) => {
+        const w = doc.getTextWidth(L(it.t)) + 8;
+        if (x + w > PW - M) { x = M; y += 4.5; need(5); }
+        doc.setFillColor(...it.c);
+        if (it.line) doc.rect(x, y - 1.6, 4, 0.9, 'F'); else doc.rect(x, y - 2.6, 3, 3, 'F');
+        doc.setTextColor(...MUT); doc.text(L(it.t), x + 5, y); x += w + 3;
+      });
+      y += 7;
+    };
+    const grafico = async (holder, titulo, linhas) => {
+      const im = await svgPng(holder);
+      if (!im) return;
+      const h = CW * im.h / im.w;
+      need(h + 16);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...TINTA); doc.text(L(titulo), M, y); y += 3;
+      doc.addImage(im.data, 'JPEG', M, y, CW, h); y += h + 4;
+      const ests = window.AQ_AUTO.filter((s) => window.AQ_EST.has(s));
+      legenda(ests.map((s) => ({ t: s, c: hex(d3.color(window.AQ_STC[s]).formatRgb()) })).concat(linhas));
+    };
+
+    // header band
+    doc.setFillColor(...ROXO); doc.rect(0, 0, PW, 30, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
+    doc.text(L('Qualidade do ar em Volta Redonda: ' + (ref ? ref.nome : window.AQ_POL)), M, 13);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+    const ests = window.AQ_AUTO.filter((s) => window.AQ_EST.has(s));
+    doc.text(L('Período: ' + txt('[data-draw="periodo"]') + ' · Estações automáticas: ' + (ests.join(', ') || 'nenhuma')), M, 20);
+    doc.text(L('Dados: INEA (SIGQAr) · Padrões: Resolução CONAMA 506/2024 · Gerado em ' + d3.timeFormat('%d/%m/%Y')(new Date())), M, 25.5);
+    y = 40;
+
+    h2('Padrão de referência');
+    document.querySelectorAll('[data-draw="ref-txt"] p').forEach((p, i) => para(p.textContent, { bold: i === 1 }));
+
+    h2('Resumo de ' + window.AQ_ANO + ' por estação');
+    para(txt('[data-draw="resumo-frase"]'));
+    const rs = (dash.data('resumo').data || []).filter((x) => x.ano === window.AQ_ANO && x.tipo === 'automática' && x.poluente === window.AQ_POL);
+    const dec = window.AQ_dec(), u = ref ? ' ' + ref.unidade : '', temPad = !!(ref && ref.padrao), pfDif = temPad && ref.pf != null && ref.pf !== window.AQ_std(ref).v;
+    const f = window.AQ_fmt;
+    const head = ['Estação', 'Dias', 'Média do ano'].concat(temPad && ref.padrao_anual ? ['Média anual × padrão anual'] : [])
+      .concat(temPad ? ['Dias acima do padrão em vigor'] : []).concat(pfDif ? ['Dias acima do padrão final (OMS)'] : [])
+      .concat([temPad ? 'Pior dia (' + ref.metrica + ')' : 'Dia com maior média']);
+    const body = window.AQ_AUTO.map((st) => {
+      const r = rs.find((x) => x.estacao === st);
+      if (!r) return [st, 'sem dados'].concat(Array(head.length - 2).fill('-'));
+      return [st, r.dias_validos, f(r.media, dec) + u]
+        .concat(temPad && ref.padrao_anual ? [f(r.anual, dec) + ' × ' + f(r.padrao_anual, 0)] : [])
+        .concat(temPad ? [String(r.dias_acima)] : []).concat(pfDif ? [r.dias_acima_pf + ' (' + f(r.pct_acima_pf, 0) + '%)'] : [])
+        .concat([f(r.maxima, dec) + u + ' em ' + window.AQ_date(r.dia_maxima)]);
+    }).map((r) => r.map(L));
+    tabela(head.map(L), body, { didParseCell: (d) => {
+      if (d.section !== 'body' || !temPad) return;
+      const col = head[d.column.index];
+      const n = parseInt(d.cell.raw, 10);
+      if (/padrão em vigor/.test(col) && n > 0) { d.cell.styles.textColor = [214, 40, 40]; d.cell.styles.fontStyle = 'bold'; }
+      if (/padrão final/.test(col) && n > 0) { d.cell.styles.textColor = [176, 100, 10]; }
+    } });
+    para(txt('[data-draw="st-aviso"]'), { size: 8.5, color: MUT });
+
+    const s = window.AQ_std(ref), k1 = window.AQ_k1(ref);
+    const lin = (kind) => kind === (ref && ref.campo) && s ? [{ t: 'Padrão em vigor ' + window.AQ_ANO + ' (' + s.etapa + '): ' + f(s.v, 0) + u, c: hex(css('--nac') ? d3.color(css('--nac')).formatRgb() : 'rgb(214,40,40)'), line: true }]
+      .concat(pfDif ? [{ t: 'Padrão final (OMS 2021): ' + f(ref.pf, 0) + u, c: hex(d3.color(css('--pf') || '#f08c3a').formatRgb()), line: true }] : []) : [];
+    h2('Gráficos');
+    // draw the charts at a fixed print width, then restore the screen layout
+    const hs = Array.from(document.querySelectorAll('[data-draw="barras"]'));
+    hs.forEach((h) => { h.style.width = '720px'; });
+    dash.draw('barras');
+    try {
+      await grafico(document.querySelector('[data-draw="barras"][data-kind="k1"]'), txt('[data-draw="titulo-k1"]'), lin(k1));
+      await grafico(document.querySelector('[data-draw="barras"][data-kind="maximo"]'), txt('[data-draw="titulo-max"]'), lin('maximo'));
+    } finally { hs.forEach((h) => { h.style.width = ''; }); dash.draw('barras'); }
+    para(txt('[data-draw="nota-max"]'), { size: 8.5, color: MUT });
+
+    const pan = document.querySelector('[data-draw="panorama"]');
+    if (pan && pan.rows.length) {
+      h2('Situação de cada poluente em ' + window.AQ_ANO);
+      para('Estação com mais dias acima de cada padrão, entre automáticas e semiautomáticas com pelo menos 30 dias medidos.', { size: 8.5, color: MUT });
+      tabela(headRow(pan.closest('table')), tableRows(pan));
+    }
+
+    const semiCard = document.getElementById('semiautomaticas');
+    const semi = document.querySelector('[data-draw="semi-tabela"]');
+    if (semiCard && !semiCard.hidden && semi && semi.rows.length) {
+      h2('Estações semiautomáticas em ' + window.AQ_ANO);
+      para('Coletas de 24 horas a cada 6 dias, analisadas em laboratório.', { size: 8.5, color: MUT });
+      tabela(headRow(semi.closest('table')), tableRows(semi));
+      para(txt('[data-draw="semi-nota"]'), { size: 8.5, color: MUT });
+    }
+
+    const mx = document.querySelector('[data-draw="max-tabela"]');
+    if (mx && mx.rows.length > 1) {
+      h2('Máximas diárias de 1 hora e horário · ' + txt('[data-draw="periodo"]'));
+      para('Maior média de 1 hora de cada dia em cada estação, com o horário registrado pelo INEA. Em negrito, o maior valor do período em cada estação.', { size: 8.5, color: MUT });
+      const picos = new Set();
+      Array.from(mx.rows).forEach((tr, i) => Array.from(tr.cells).forEach((td, j) => { if (td.classList.contains('pico')) picos.add(i + ',' + j); }));
+      const mrows = Array.from(mx.rows).map((tr) => Array.from(tr.cells).map((td) => {
+        const h = td.querySelector('.hr');
+        return L(h ? td.firstChild.textContent + ' (' + h.textContent + ')' : td.textContent);
+      }));
+      tabela(Array.from(document.querySelectorAll('[data-draw="max-cab"] th')).map((t) => L(t.textContent)), mrows, { fs: 8,
+        didParseCell: (d) => { if (d.section === 'body' && picos.has(d.row.index + ',' + d.column.index)) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.textColor = [214, 40, 40]; } } });
+    }
+
+    h2('Como estes números foram calculados');
+    document.querySelectorAll('#como-foi-feito li').forEach((li) => para('- ' + li.textContent, { size: 8.5 }));
+
+    const n = doc.getNumberOfPages();
+    for (let i = 1; i <= n; i++) {
+      doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUT);
+      doc.text(L('Qualidade do ar em Volta Redonda · INEA / CONAMA 506/2024 · ' + location.href.split('#')[0].split('?')[0]), M, 291);
+      doc.text('Página ' + i + ' de ' + n, PW - M, 291, { align: 'right' });
+    }
+    return doc.output('blob');
+  };
+
+  if (btn) btn.addEventListener('click', async () => {
+    if (!dl) return;
+    btn.disabled = true; msg.textContent = 'Montando o relatório…';
+    try {
+      const blob = await build();
+      const nome = ('relatorio-qualidade-ar-volta-redonda-' + window.AQ_POL + '-' + window.AQ_ANO + (window.AQ_mes() ? '-' + window.AQ_mes() : '') + '.pdf').replace(/[^A-Za-z0-9.-]+/g, '');
+      await dl.save({ filename: nome, data: blob });
+      msg.textContent = 'Relatório baixado.';
+    } catch (e) {
+      const c = e && e.code;
+      msg.textContent = c === 'declined' ? 'Download cancelado.' : c === 'rate_limited' ? 'Já há um pedido de download aberto; tente de novo em instantes.'
+        : c ? 'Não foi possível baixar o arquivo aqui (' + c + ').' : 'Não foi possível montar o relatório. Verifique a conexão e tente de novo.';
+    } finally { btn.disabled = false; }
+  });
+}
+</script>
+
+</body>
+</html>

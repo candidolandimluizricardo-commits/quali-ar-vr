@@ -1,0 +1,396 @@
+[
+{
+"poluente": "MP2,5",
+"grupo": "Partículas",
+"nome": "Poeira fina (MP2,5)",
+"unidade": "µg/m³",
+"explicacao": "Partículas de até 2,5 micrômetros. Chegam ao fundo dos pulmões e ao sangue; são as mais perigosas para a saúde, principalmente de crianças, idosos e pessoas com asma ou doenças do coração.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": {
+"2024": {
+"etapa": "PI-1",
+"v": 60
+},
+"2025": {
+"etapa": "PI-2",
+"v": 50
+},
+"2026": {
+"etapa": "PI-2",
+"v": 50
+}
+},
+"pf": 15,
+"padrao_anual": {
+"2024": {
+"etapa": "PI-1",
+"v": 20
+},
+"2025": {
+"etapa": "PI-2",
+"v": 17
+},
+"2026": {
+"etapa": "PI-2",
+"v": 17
+}
+},
+"pf_anual": 5,
+"metrica_anual": "média aritmética anual"
+},
+{
+"poluente": "MP10",
+"grupo": "Partículas",
+"nome": "Poeira inalável (MP10)",
+"unidade": "µg/m³",
+"explicacao": "Partículas de até 10 micrômetros, cerca de 7 vezes mais finas que um fio de cabelo. Entram pelo nariz e pela garganta e irritam as vias respiratórias.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": {
+"2024": {
+"etapa": "PI-1",
+"v": 120
+},
+"2025": {
+"etapa": "PI-2",
+"v": 100
+},
+"2026": {
+"etapa": "PI-2",
+"v": 100
+}
+},
+"pf": 45,
+"padrao_anual": {
+"2024": {
+"etapa": "PI-1",
+"v": 40
+},
+"2025": {
+"etapa": "PI-2",
+"v": 35
+},
+"2026": {
+"etapa": "PI-2",
+"v": 35
+}
+},
+"pf_anual": 15,
+"metrica_anual": "média aritmética anual"
+},
+{
+"poluente": "PTS",
+"grupo": "Partículas",
+"nome": "Poeira total (PTS)",
+"unidade": "µg/m³",
+"explicacao": "Todas as partículas suspensas no ar, inclusive as maiores, que formam o pó que suja casas, roupas e carros.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": {
+"2024": {
+"etapa": "PF",
+"v": 240
+},
+"2025": {
+"etapa": "PF",
+"v": 240
+},
+"2026": {
+"etapa": "PF",
+"v": 240
+}
+},
+"pf": 240,
+"padrao_anual": {
+"2024": {
+"etapa": "PF",
+"v": 80
+},
+"2025": {
+"etapa": "PF",
+"v": 80
+},
+"2026": {
+"etapa": "PF",
+"v": 80
+}
+},
+"pf_anual": 80,
+"metrica_anual": "média geométrica anual"
+},
+{
+"poluente": "NO2",
+"grupo": "Gases",
+"nome": "Dióxido de nitrogênio (NO2)",
+"unidade": "µg/m³",
+"explicacao": "Gás formado na queima de combustíveis, por veículos e indústrias. Irrita os pulmões e piora a asma.",
+"campo": "maximo",
+"metrica": "maior média de 1 hora do dia",
+"padrao": {
+"2024": {
+"etapa": "PI-1",
+"v": 260
+},
+"2025": {
+"etapa": "PI-2",
+"v": 240
+},
+"2026": {
+"etapa": "PI-2",
+"v": 240
+}
+},
+"pf": 200,
+"padrao_anual": {
+"2024": {
+"etapa": "PI-1",
+"v": 60
+},
+"2025": {
+"etapa": "PI-2",
+"v": 50
+},
+"2026": {
+"etapa": "PI-2",
+"v": 50
+}
+},
+"pf_anual": 10,
+"metrica_anual": "média aritmética anual"
+},
+{
+"poluente": "SO2",
+"grupo": "Gases",
+"nome": "Dióxido de enxofre (SO2)",
+"unidade": "µg/m³",
+"explicacao": "Gás da queima de carvão e de combustíveis com enxofre, comum na siderurgia. Irrita olhos, nariz e garganta.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": {
+"2024": {
+"etapa": "PI-1",
+"v": 125
+},
+"2025": {
+"etapa": "PI-2",
+"v": 50
+},
+"2026": {
+"etapa": "PI-2",
+"v": 50
+}
+},
+"pf": 40,
+"padrao_anual": {
+"2024": {
+"etapa": "PI-1",
+"v": 40
+},
+"2025": {
+"etapa": "PI-2",
+"v": 30
+},
+"2026": {
+"etapa": "PI-2",
+"v": 30
+}
+},
+"pf_anual": 20,
+"metrica_anual": "média aritmética anual"
+},
+{
+"poluente": "O3",
+"grupo": "Gases",
+"nome": "Ozônio (O3)",
+"unidade": "µg/m³",
+"explicacao": "Não sai de chaminés: forma-se no ar quando outros poluentes reagem com a luz do sol, por isso sobe em dias quentes e ensolarados. Irrita os pulmões.",
+"campo": "max8h",
+"metrica": "maior média móvel de 8 horas do dia",
+"padrao": {
+"2024": {
+"etapa": "PI-1",
+"v": 140
+},
+"2025": {
+"etapa": "PI-2",
+"v": 130
+},
+"2026": {
+"etapa": "PI-2",
+"v": 130
+}
+},
+"pf": 100,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "CO",
+"grupo": "Gases",
+"nome": "Monóxido de carbono (CO)",
+"unidade": "ppm",
+"explicacao": "Gás sem cor e sem cheiro, da queima incompleta de combustíveis, principalmente de veículos. Em níveis altos reduz o oxigênio no sangue.",
+"campo": "max8h",
+"metrica": "maior média móvel de 8 horas do dia",
+"padrao": {
+"2024": {
+"etapa": "PF",
+"v": 9
+},
+"2025": {
+"etapa": "PF",
+"v": 9
+},
+"2026": {
+"etapa": "PF",
+"v": 9
+}
+},
+"pf": 9,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "NO",
+"grupo": "Gases",
+"nome": "Monóxido de nitrogênio (NO)",
+"unidade": "µg/m³",
+"explicacao": "Gás liberado na queima de combustíveis junto com o NO2; no ar, transforma-se em NO2. A Resolução CONAMA 506/2024 não define padrão para ele.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": null,
+"pf": null,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "NOX",
+"grupo": "Gases",
+"nome": "Óxidos de nitrogênio (NOx)",
+"unidade": "µg/m³",
+"explicacao": "Soma do NO e do NO2. Mostra o total de poluição de queima. A Resolução CONAMA 506/2024 não define padrão para ele.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": null,
+"pf": null,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "BENZ",
+"grupo": "Compostos orgânicos",
+"nome": "Benzeno",
+"unidade": "µg/m³",
+"explicacao": "Composto presente em combustíveis e liberado na produção de coque nas siderúrgicas. Pode causar câncer; a OMS diz que não existe nível seguro. A Resolução CONAMA 506/2024 não define padrão para ele.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": null,
+"pf": null,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "TOL",
+"grupo": "Compostos orgânicos",
+"nome": "Tolueno",
+"unidade": "µg/m³",
+"explicacao": "Solvente presente em combustíveis, tintas e colas. A Resolução CONAMA 506/2024 não define padrão para ele.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": null,
+"pf": null,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "ETBENZ",
+"grupo": "Compostos orgânicos",
+"nome": "Etilbenzeno",
+"unidade": "µg/m³",
+"explicacao": "Composto de combustíveis e solventes. A Resolução CONAMA 506/2024 não define padrão para ele.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": null,
+"pf": null,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "MPX",
+"grupo": "Compostos orgânicos",
+"nome": "m,p-Xileno",
+"unidade": "µg/m³",
+"explicacao": "Solvente de combustíveis e tintas. A Resolução CONAMA 506/2024 não define padrão para ele.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": null,
+"pf": null,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "OX",
+"grupo": "Compostos orgânicos",
+"nome": "o-Xileno",
+"unidade": "µg/m³",
+"explicacao": "Solvente de combustíveis e tintas. A Resolução CONAMA 506/2024 não define padrão para ele.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": null,
+"pf": null,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "CH4",
+"grupo": "Hidrocarbonetos",
+"nome": "Metano (CH4)",
+"unidade": "ppm",
+"explicacao": "Gás que existe naturalmente no ar (cerca de 2 ppm) e também vem de lixo, esgoto e combustíveis. Não faz mal direto nesses níveis, mas aquece o planeta.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": null,
+"pf": null,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "HCNM",
+"grupo": "Hidrocarbonetos",
+"nome": "Hidrocarbonetos não-metano",
+"unidade": "ppm",
+"explicacao": "Vapores de combustíveis e solventes. Ajudam a formar o ozônio. A Resolução CONAMA 506/2024 não define padrão para ele.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": null,
+"pf": null,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+},
+{
+"poluente": "HCT",
+"grupo": "Hidrocarbonetos",
+"nome": "Hidrocarbonetos totais",
+"unidade": "ppm",
+"explicacao": "Soma do metano com os demais hidrocarbonetos. A Resolução CONAMA 506/2024 não define padrão para ele.",
+"campo": "valor",
+"metrica": "média de 24 horas",
+"padrao": null,
+"pf": null,
+"padrao_anual": null,
+"pf_anual": null,
+"metrica_anual": null
+}
+]
