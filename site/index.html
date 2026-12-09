@@ -13,6 +13,8 @@ body { margin: 0; padding: clamp(0px, 1.5vw, 16px); background: #2f1b57; }
 .aq-rodape a { color: #fff; }
 .aq-logos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 36px; margin-bottom: 14px; }
 .aq-logos img { display: block; height: clamp(44px, 7vw, 64px); width: auto; max-width: 42vw; }
+.pbi-intro .aq-apres { text-align: left; }
+.pbi-intro .aq-etapas { text-align: left; font-size: 12.5px; }
 .aq-erro { background: #fff3f3; color: #8a1c1c; border-radius: 12px; padding: 12px 16px; text-align: center; }
 </style>
 <script>
@@ -150,9 +152,11 @@ body { margin: 0; padding: clamp(0px, 1.5vw, 16px); background: #2f1b57; }
 </header>
 
 <section id="inicio" class="pbi-card pbi-intro">
-  <p>Este painel mostra o que as estações de monitoramento do INEA (Instituto Estadual do Ambiente) mediram no ar de Volta Redonda e compara com os <b>padrões nacionais de qualidade do ar da Resolução CONAMA nº 506/2024</b>.</p>
-  <p>A resolução adota os padrões em etapas: em 2024 valia a etapa <b>PI-1</b> e, desde 1º de janeiro de 2025, vale a <b>PI-2</b>. Para CO e poeira total (PTS) já vale o padrão final. O <b>padrão final (PF)</b>, sem data para entrar em vigor, usa os valores da Organização Mundial da Saúde (2021), feitos para proteger a saúde, e também aparece aqui como referência.</p>
-  <p>Selecione abaixo o poluente que você quer acompanhar:</p>
+  <p class="aq-apres"><b>Bem-vindos ao Painel de Monitoramento da Qualidade do Ar de Volta Redonda.</b> Este painel é uma iniciativa do mandato do vereador Raone Ferreira, com o objetivo de proporcionar aos cidadãos um acompanhamento transparente e acessível sobre a qualidade do ar em nosso município.</p>
+  <p class="aq-apres">Os dados apresentados aqui são coletados diretamente da base de dados do Instituto Estadual do Ambiente (INEA) e são cuidadosamente tratados para garantir que a informação seja clara e compreensível para todos.</p>
+  <p class="aq-apres">Volta Redonda tem enfrentado sérios desafios ambientais nos últimos anos, especialmente devido à poluição gerada pela Companhia Siderúrgica Nacional (CSN). Este painel segue como parâmetro de referência a Resolução Conama 506/2024 e as Diretrizes Globais de Qualidade do Ar da OMS de 2021, visando fornecer uma visão detalhada e atualizada da situação. Assim, os cidadãos podem acompanhar os níveis de poluentes e compreender melhor o impacto das atividades industriais na nossa saúde e no meio ambiente. Agradecemos o seu interesse e participação nesta importante iniciativa. Juntos, podemos trabalhar por um ar mais limpo e uma Volta Redonda mais saudável.</p>
+  <p class="mut aq-etapas">Sobre os padrões: a Resolução Conama 506/2024 adota os limites em etapas. Em 2024 valia a etapa <b>PI-1</b> e, desde 1º de janeiro de 2025, vale a <b>PI-2</b>; para CO e poeira total (PTS) já vale o padrão final. O <b>padrão final (PF)</b> usa os valores das Diretrizes da OMS de 2021.</p>
+  <p><b>Selecione abaixo o monitoramento de qual poluente você deseja acompanhar:</b></p>
   <div class="pbi-pols" role="group" aria-label="Poluente">
     <button type="button" class="pbi-btn" data-pol="MP2,5" aria-pressed="true">MP 2,5</button>
     <button type="button" class="pbi-btn" data-pol="MP10" aria-pressed="false">MP 10</button>
@@ -1090,6 +1094,9 @@ dash.draw('semi-nota', (el) => {
     doc.text(L('Período: ' + txt('[data-draw="periodo"]') + ' · Estações automáticas: ' + (ests.join(', ') || 'nenhuma')), M, 34);
     doc.text(L('Dados: INEA (SIGQAr) · Padrões: Resolução CONAMA 506/2024 · Gerado em ' + d3.timeFormat('%d/%m/%Y')(new Date())), M, 39.5);
     y = 54;
+
+    h2('Apresentação');
+    document.querySelectorAll('#inicio .aq-apres').forEach((p) => para(p.textContent));
 
     h2('Padrão de referência');
     document.querySelectorAll('[data-draw="ref-txt"] p').forEach((p, i) => para(p.textContent, { bold: i === 1 }));
