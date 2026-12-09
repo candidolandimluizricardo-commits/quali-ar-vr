@@ -45,4 +45,4 @@ Se o INEA estiver fora do ar, a atualização falha sem apagar nada, o site cont
 
 ---
 
-Uma iniciativa do mandato do Vereador Raone Ferreira e do Respira VR, com dados públicos do INEA. Não é uma publicação oficial do INEA nem do CONAMA.
+Uma iniciativa do mandato do Vereador Raone Ferreira, com dados públicos do INEA. Não é uma publicação oficial do INEA nem do CONAMA.

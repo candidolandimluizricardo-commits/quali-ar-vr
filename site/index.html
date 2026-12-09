@@ -334,7 +334,7 @@ body { margin: 0; padding: clamp(0px, 1.5vw, 16px); background: #2f1b57; }
   </ul>
 </details>
 
-<p class="aq-rodape">Uma iniciativa do mandato do Vereador Raone Ferreira e do Respira VR, com dados públicos do INEA. Não é uma publicação oficial do INEA nem do CONAMA. Fonte: <a href="https://qualidadedoar.inea.rj.gov.br/INEAPublico/DshBrdAQI">INEA – Qualidade do Ar</a>.</p>
+<p class="aq-rodape">Uma iniciativa do mandato do Vereador Raone Ferreira, com dados públicos do INEA. Não é uma publicação oficial do INEA nem do CONAMA. Fonte: <a href="https://qualidadedoar.inea.rj.gov.br/INEAPublico/DshBrdAQI">INEA – Qualidade do Ar</a>.</p>
 
 </div>
 
@@ -1176,7 +1176,7 @@ dash.draw('semi-nota', (el) => {
     const n = doc.getNumberOfPages();
     for (let i = 1; i <= n; i++) {
       doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUT);
-      doc.text(L('Uma iniciativa do mandato do Vereador Raone Ferreira e do Respira VR · dados do INEA'), M, 287.5);
+      doc.text(L('Uma iniciativa do mandato do Vereador Raone Ferreira · dados do INEA'), M, 287.5);
       doc.text(L(location.href.split('#')[0].split('?')[0]), M, 291);
       doc.text('Página ' + i + ' de ' + n, PW - M, 291, { align: 'right' });
     }
