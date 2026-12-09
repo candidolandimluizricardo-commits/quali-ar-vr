@@ -11,6 +11,8 @@ html { background: #2f1b57; }
 body { margin: 0; padding: clamp(0px, 1.5vw, 16px); background: #2f1b57; }
 .aq-rodape { color: #fff; opacity: .8; text-align: center; font-size: 12px; margin: 0; }
 .aq-rodape a { color: #fff; }
+.aq-logos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 36px; margin-bottom: 14px; }
+.aq-logos img { display: block; height: clamp(44px, 7vw, 64px); width: auto; max-width: 42vw; }
 .aq-erro { background: #fff3f3; color: #8a1c1c; border-radius: 12px; padding: 12px 16px; text-align: center; }
 </style>
 <script>
@@ -139,6 +141,10 @@ body { margin: 0; padding: clamp(0px, 1.5vw, 16px); background: #2f1b57; }
 <div class="aq" data-read lang="pt-BR">
 
 <header id="topo">
+  <div class="aq-logos">
+    <img src="img/vereador-raone.png" alt="Vereador Raone Ferreira" width="187" height="97">
+    <img src="img/respira-vr.png" alt="Respira VR" width="311" height="79">
+  </div>
   <h1>Monitoramento da Qualidade do Ar em Volta Redonda</h1>
   <p class="sub">Dados das estações fixas do INEA de 2024 até <span class="aq-fim">…</span> · atualizado automaticamente todos os dias · padrões da Resolução CONAMA 506/2024</p>
 </header>
@@ -324,7 +330,7 @@ body { margin: 0; padding: clamp(0px, 1.5vw, 16px); background: #2f1b57; }
   </ul>
 </details>
 
-<p class="aq-rodape">Painel independente feito com dados públicos do INEA. Não é uma publicação oficial do INEA nem do CONAMA. Fonte: <a href="https://qualidadedoar.inea.rj.gov.br/INEAPublico/DshBrdAQI">INEA – Qualidade do Ar</a>.</p>
+<p class="aq-rodape">Uma iniciativa do mandato do Vereador Raone Ferreira e do Respira VR, com dados públicos do INEA. Não é uma publicação oficial do INEA nem do CONAMA. Fonte: <a href="https://qualidadedoar.inea.rj.gov.br/INEAPublico/DshBrdAQI">INEA – Qualidade do Ar</a>.</p>
 
 </div>
 
